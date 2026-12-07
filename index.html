@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Region Rush</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a lively classroom game show, readable from the back of the room on a projector.
+   IDEA: a geological survey field map: contour lines, legend swatches for each region.
+   PICTURE: the big clue card itself, revealing one clue at a time like survey notes.
+   COLOUR and TYPE: deep spruce band, white paper, glacier blue and signal orange; Barlow Condensed headings, Barlow body.
+   LAYOUT: scoreboard band on top, round tabs, one large game card below. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f5,#0d1f19);--card:light-dark(#ffffff,#132a22);--ink:light-dark(#10241c,#e9f2ee);--soft:light-dark(#5b6f66,#9db3a9);--line:light-dark(#d5e0da,#24463a);--spruce:#12372a;--ice:#4fb3d9;--sig:#ff7a1a;--ok:#2e9d5b;--bad:#d64545}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 18px;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--spruce);color:#fff;padding:18px max(4vw,16px) 20px;position:relative;overflow:hidden}
+.top svg.contour{position:absolute;inset:0;width:100%;height:100%;opacity:.16;pointer-events:none}
+.top .row{position:relative;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;max-width:1240px;margin:0 auto}
+.top h1{font-size:clamp(32px,4.5vw,50px)}
+.top p{margin:4px 0 0;color:#bfe3d3;font-size:16px}
+.scores{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:1240px;margin:16px auto 0}
+.pl{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:10px 12px;display:grid;gap:6px}
+.pl input{width:100%;background:transparent;border:0;border-bottom:1px dashed rgba(255,255,255,.35);color:#fff;font:600 16px Barlow,sans-serif;padding:2px 0}
+.pl input::placeholder{color:#9fc7b6}
+.pl .pts{width:fit-content;transform-origin:left center;font:700 clamp(34px,4vw,46px)/1 "Barlow Condensed",sans-serif;transition:transform .25s}
+.pl .pts.pop{transform:scale(1.25);color:var(--ice)}
+.pl .btns{display:flex;flex-wrap:wrap;gap:4px}
+.pl .btns button{min-height:36px;padding:0 10px;background:rgba(255,255,255,.14);color:#fff;font-size:15px}
+.pl .btns button.minus{background:rgba(255,255,255,.06)}
+@media(max-width:700px){.scores{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header class="top">
+<svg class="contour" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="1.5">
+<path d="M-20 240 C200 180 330 270 520 210 S860 120 1220 190"/><path d="M-20 200 C190 140 340 230 520 170 S860 80 1220 150"/>
+<path d="M-20 160 C180 100 350 190 520 130 S860 40 1220 110"/><path d="M-20 120 C170 60 360 150 520 90 S860 0 1220 70"/>
+<ellipse cx="950" cy="230" rx="140" ry="40"/><ellipse cx="950" cy="230" rx="90" ry="24"/><ellipse cx="950" cy="230" rx="40" ry="10"/></g></svg>
+<div class="row">
+<div><h1>Region Rush</h1><p>Geographic Issues · Landform Regions of Canada review</p></div>
+<button id="reset" style="background:rgba(255,255,255,.14);color:#fff">Reset scores</button>
+</div>
+<div class="scores" id="scores"></div>
+</header>
+
+<style>
+.tabs{display:flex;flex-wrap:wrap;gap:8px;max-width:1240px;margin:20px auto 0;padding:0 max(4vw,16px)}
+.tabs button{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.tabs button[aria-selected=true]{background:var(--sig);border-color:var(--sig);color:#fff}
+main{max-width:1240px;margin:0 auto;padding:16px max(4vw,16px) 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,3vw,36px);box-shadow:0 10px 30px rgba(18,55,42,.08)}
+.meta{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;color:var(--soft);font-weight:600;margin-bottom:14px}
+.worth{background:var(--sig);color:#fff;border-radius:999px;padding:4px 14px;font-weight:700}
+.card h2{font-size:clamp(32px,4vw,48px);margin-bottom:16px}
+.how{color:var(--soft);margin:0 0 18px;font-size:17px}
+.clues{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.clues li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start;font-size:clamp(20px,2.3vw,26px);line-height:1.35;padding:12px 14px;border-radius:12px;background:light-dark(#eef5f1,#183329);animation:in .35s ease}
+.clues li b{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--spruce);color:#fff;font:700 20px "Barlow Condensed",sans-serif}
+.clues li.hidden{background:transparent;border:2px dashed var(--line);color:var(--soft);font-size:18px;animation:none}
+.clues li.hidden b{background:var(--line);color:var(--soft)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.opts div{font-size:clamp(20px,2.3vw,26px);padding:16px 18px;border-radius:14px;border:2px solid var(--line);display:flex;gap:12px;align-items:center}
+.opts div span{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--spruce);color:#fff;font:700 20px "Barlow Condensed",sans-serif}
+.opts div.right{border-color:var(--sig);background:light-dark(#fff1e6,#3a2615)}
+.opts div.dim{opacity:.45}
+@media(max-width:600px){.opts{grid-template-columns:1fr}}
+.scenario{font-size:clamp(24px,3vw,34px);line-height:1.3;margin:0 0 6px;font-weight:500}
+.answer{margin-top:18px;border-radius:14px;padding:18px 20px;background:var(--spruce);color:#fff;animation:in .35s ease}
+.answer h3{font-size:clamp(28px,3.4vw,40px);color:var(--ice);margin-bottom:6px}
+.answer p{margin:0;font-size:clamp(18px,2vw,22px);line-height:1.45}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.ctrl .go{background:var(--sig);color:#fff}
+.ctrl .alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.bank{margin-top:22px;display:flex;flex-wrap:wrap;gap:8px}
+.bank span{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);font-weight:600;font-size:16px}
+.bank i{width:14px;height:14px;border-radius:4px;flex:none}
+.wager{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
+.wager label{display:grid;gap:6px;padding:12px;border:2px solid var(--line);border-radius:14px;font-weight:600}
+.wager input{font:600 20px Barlow,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 10px;background:var(--bg);color:var(--ink);width:100%}
+.wager .rb{display:flex;gap:6px}.wager .rb button{flex:1;min-height:40px;padding:0 6px;font-size:15px}
+.rb .y{background:var(--ok);color:#fff}.rb .n{background:var(--bad);color:#fff}
+.wager .done{opacity:.5;pointer-events:none}
+@media(max-width:700px){.wager{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<nav class="tabs" role="tablist" id="tabs"></nav>
+<main><section class="card" id="stage" aria-live="polite"></section></main>
+
+<script>
+{
+const REGIONS=[
+ ["Canadian Shield","#d8584a"],["Western Cordillera","#8c5bb5"],["Interior Plains","#e0b43a"],
+ ["Great Lakes/St. Lawrence Lowlands","#3f9b5a"],["Appalachian Region","#c97a3a"],
+ ["Hudson Bay Lowlands","#3e8fc4"],["Arctic Lowlands","#7fc6c9"],["Innuitian Mountains","#6d7f96"]];
+const MYSTERY=[
+ ["Canadian Shield",["I am made of some of the oldest rock on Earth.","Glaciers scraped away most of my soil, leaving bare rock and thousands of lakes.","Mining towns dig nickel, gold, and copper out of me.","I wrap around Hudson Bay like a giant horseshoe and cover almost half of Canada."]],
+ ["Western Cordillera",["I am the youngest landform region in Canada.","I formed when tectonic plates collided and pushed rock up into folds.","Earthquakes still shake me, and Canada's highest peak, Mount Logan, is part of me.","The Rocky Mountains and the Coast Mountains belong to me."]],
+ ["Interior Plains",["I am built from flat layers of sedimentary rock laid down in ancient seas.","Dinosaur fossils are found in my badlands in Alberta.","Oil, natural gas, and potash are found under my surface.","I am the flat to rolling land of the Prairies, famous for wheat farms."]],
+ ["Hudson Bay Lowlands",["I am flat and made of sedimentary rock.","My land drains so poorly that I am one of the largest wetlands in the world.","Muskeg and permafrost make it very hard to build roads across me.","I lie along the shores of Hudson Bay and James Bay."]],
+ ["Great Lakes/St. Lawrence Lowlands",["Glaciers and old glacial lakes left me with deep, fertile soil.","The Niagara Escarpment runs through me.","I am small, but about half of all Canadians live here.","Toronto, Ottawa, Montreal, and Quebec City are all on my land."]],
+ ["Innuitian Mountains",["I am a mountain region, but I am nowhere near the Pacific.","Ice caps and glaciers cover many of my peaks all year.","Almost no one lives here. I am one of the most remote places in Canada.","I am in the far north of Nunavut, on islands such as Ellesmere Island."]],
+ ["Appalachian Region",["I am a chain of very old mountains.","Hundreds of millions of years of erosion have worn my peaks down and rounded them.","My coastline has many bays and harbours, so fishing has always mattered here.","I cover most of the Atlantic provinces and southeastern Quebec."]],
+ ["Arctic Lowlands",["Like the Interior Plains, I am made of flat layers of sedimentary rock.","My ground stays frozen as permafrost.","Tundra plants grow here instead of trees.","I am a group of low, flat islands in the Arctic Ocean."]]];
+const ODD=[
+ ["Canadian Shield",["Ancient rock","Thousands of lakes","Rich mineral deposits","Deep, fertile soil"],3,"Glaciers scraped the Shield's soil away, so its soil is thin and rocky. Deep, fertile soil is found in the lowlands and plains."],
+ ["Western Cordillera",["Fold mountains","Mount Logan","Earthquakes","Rounded, worn down peaks"],3,"The Cordillera is young, so its peaks are high and sharp. Rounded, worn down peaks describe the old Appalachian mountains."],
+ ["Interior Plains",["Wheat farms","Sedimentary rock","Oil and natural gas","Muskeg along Hudson Bay"],3,"Muskeg along Hudson Bay belongs to the Hudson Bay Lowlands."],
+ ["Great Lakes/St. Lawrence Lowlands",["Toronto and Montreal","Fertile farmland","Niagara Escarpment","Permafrost"],3,"The Great Lakes/St. Lawrence Lowlands are in the south, where the ground does not stay frozen. Permafrost is found in the far north."],
+ ["Appalachian Region",["Old, eroded mountains","Fishing harbours","The Atlantic provinces","Canada's youngest mountains"],3,"The Appalachians are old mountains. Canada's youngest mountains are in the Western Cordillera."],
+ ["Arctic Lowlands",["Tundra","Permafrost","Low, flat islands","Large wheat farms"],3,"The Arctic Lowlands are too cold for farming. Large wheat farms are found in the Interior Plains."]];
+const WHERE=[
+ ["A mining company wants to explore for gold and nickel.","Canadian Shield","Its ancient rock holds rich deposits of metals such as gold, nickel, and copper."],
+ ["A farmer wants huge, flat fields to grow wheat.","Interior Plains","The Prairies are flat to rolling, with fertile soil that is ideal for large grain farms."],
+ ["A company is building a new car factory and needs many workers close by.","Great Lakes/St. Lawrence Lowlands","About half of all Canadians live here, in big cities like Toronto and Montreal, and it is Canada's manufacturing centre."],
+ ["You want to ski on high, steep mountains near the Pacific Ocean.","Western Cordillera","The Coast Mountains and the Rockies are young, high, and steep."],
+ ["A fishing company wants a harbour on the Atlantic coast.","Appalachian Region","Its coastline has many bays and harbours along the Atlantic."],
+ ["A scientist wants to study one of the largest wetlands in the world.","Hudson Bay Lowlands","Flat land and poor drainage create huge areas of muskeg and swamp."],
+ ["A researcher wants to study ice caps on Canada's most northern mountains.","Innuitian Mountains","These mountains sit in the far north of Nunavut, and many of their peaks are covered in ice all year."]];
+const GLACIER=[
+ ["name","Rocks frozen into the bottom of the ice scraped long, parallel grooves into bare bedrock.","Striations","They run in the same direction the ice moved, so they show the path of the ice sheet."],
+ ["name","Huge volumes of meltwater carved this deep, wide valley. Today only a small misfit stream flows through it.","Spillway","Spillways became the pathways for small rivers after the ice sheets melted."],
+ ["name","Clay, sand, gravel, and angular rocks dropped by the ice, all mixed together.","Till","Till is unsorted because the ice dropped everything at once. Its rocks are angular because no water rounded them."],
+ ["name","A ridge of till left at the edge of an ice sheet. The land is hilly, with thin soil.","Moraine","Moraines are used for grazing and forestry, but they are not good for crops."],
+ ["name","An egg shaped hill, found in clusters. Its steep side points to where the ice came from.","Drumlin","There is a large drumlin field near Peterborough, Ontario."],
+ ["name","A large boulder that does not match the bedrock around it, because the ice carried it hundreds of kilometres.","Erratic","Erratics show how far the ice carried rock."],
+ ["name","A steep sided, winding ridge of sand and gravel laid down by a river flowing in or under the ice.","Esker","Eskers are a source of sand and gravel for construction."],
+ ["sort","Sand and gravel sorted into layers by size, with smooth, rounded pieces.","Meltwater","Running water sorts material by size and rounds the edges."],
+ ["sort","Clay, sand, gravel, and large rocks all mixed together, with sharp, angular pieces.","Ice","Material dropped directly by the ice is unsorted and angular."],
+ ["sort","A drumlin","Ice","Drumlins are made of material deposited directly by the glacier."],
+ ["sort","An esker","Meltwater","Rivers in or under the ice laid down the sand and gravel."],
+ ["sort","A lake plain, such as the old bottom of Lake Agassiz in Manitoba","Meltwater","Lake plains are the bottoms of ancient glacial lakes filled by meltwater."],
+ ["sort","An erratic","Ice","The ice picked the rock up, carried it, and dropped it."],
+ ["type","Gravity pulls it down a mountain valley, a few centimetres per day.","Alpine glacier","Alpine glaciers need a slope. Gravity pulls them downhill."],
+ ["type","Its own weight makes the ice spread outward, even across flat land.","Continental glacier","Its thick centre pushes the ice outward from the zone of accumulation."],
+ ["type","It carves broad U-shaped valleys and sharp, rugged peaks.","Alpine glacier","Alpine glaciers shape mountains. Today in Canada they are found in the Western Cordillera and on Arctic islands."],
+ ["type","It smooths the land, wearing down high points and filling in low areas. Today it exists only in Greenland and Antarctica.","Continental glacier","Ice sheets cover huge areas of land."]];
+const GTITLE={name:["Name that feature",2],sort:["Ice or meltwater?",1],type:["Alpine or continental?",1]};
+const FINAL={q:"The Interior Plains and the Great Lakes/St. Lawrence Lowlands are good for farming, but the Canadian Shield is not. Explain why, using what glaciers did to each place.",a:"As glaciers moved over the Canadian Shield, they scraped away the soil and left bare rock, thin soil, and many lakes. When the glaciers melted, they dropped till and meltwater left sediment in glacial lakes over the plains and lowlands. This left deep, fertile soil there, which is good for farming."};
+
+const ROUNDS=[["mystery","Round 1: Mystery Region"],["odd","Round 2: Odd One Out"],["where","Round 3: Where Would You Go?"],["glacier","Round 4: Glacier Clues"],["final","Final: Wager"]];
+const st={round:"mystery",i:0,shown:1,rev:false,wagers:[0,0,0,0],marked:[0,0,0,0],names:["","","",""],scores:[0,0,0,0]};
+try{const s=JSON.parse(localStorage.getItem("rr")||"null");if(s){st.names=s.names||st.names;st.scores=s.scores||st.scores}}catch(e){}
+const save=()=>{try{localStorage.setItem("rr",JSON.stringify({names:st.names,scores:st.scores}))}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const color=n=>(REGIONS.find(r=>r[0]===n)||["","#888"])[1];
+const scoresEl=document.getElementById("scores"),stage=document.getElementById("stage"),tabs=document.getElementById("tabs");
+
+function drawScores(){
+ scoresEl.innerHTML=st.scores.map((s,p)=>`<div class="pl"><input id="nm${p}" placeholder="Type a name" value="${esc(st.names[p])}" aria-label="Player ${p+1} name"><div class="pts" id="pt${p}">${s}</div><div class="btns"><button class="minus" data-p="${p}" data-d="-1" aria-label="Minus one">−1</button><button data-p="${p}" data-d="1">+1</button><button data-p="${p}" data-d="2">+2</button><button data-p="${p}" data-d="3">+3</button><button data-p="${p}" data-d="4">+4</button></div></div>`).join("");
+}
+function add(p,d){st.scores[p]+=d;save();const el=document.getElementById("pt"+p);el.textContent=st.scores[p];el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop");setTimeout(()=>el.classList.remove("pop"),300)}
+scoresEl.addEventListener("click",e=>{const b=e.target.closest("button");if(b)add(+b.dataset.p,+b.dataset.d)});
+scoresEl.addEventListener("input",e=>{const m=e.target.id.match(/^nm(\d)$/);if(m){st.names[+m[1]]=e.target.value;save();if(st.round==="final")draw()}});
+document.getElementById("reset").addEventListener("click",()=>{st.scores=[0,0,0,0];save();drawScores()});
+
+function drawTabs(){tabs.innerHTML=ROUNDS.map(([k,t])=>`<button role="tab" data-k="${k}" aria-selected="${st.round===k}">${t}</button>`).join("")}
+tabs.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.round=b.dataset.k;st.i=0;st.shown=1;st.rev=false;st.wagers=[0,0,0,0];st.marked=[0,0,0,0];drawTabs();draw()});
+
+const bank=()=>`<div class="bank" aria-label="Word bank">${REGIONS.map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join("")}</div>`;
+const nm=p=>esc(st.names[p].trim()||"Player "+(p+1));
+
+function draw(){
+ const r=st.round;let h="";
+ if(r==="mystery"){
+  const [ans,cl]=MYSTERY[st.i],worth=[4,3,2,1][st.shown-1];
+  h=`<div class="meta"><span>Card ${st.i+1} of ${MYSTERY.length}</span>${st.rev?"":`<span class="worth">Worth ${worth} ${worth>1?"points":"point"}</span>`}</div>
+  <h2>Which region am I?</h2>
+  <ol class="clues">${cl.map((c,k)=>k<st.shown||st.rev?`<li><b>${k+1}</b><span>${esc(c)}</span></li>`:`<li class="hidden"><b>${k+1}</b><span>Hidden clue</span></li>`).join("")}</ol>
+  ${st.rev?`<div class="answer" style="border-left:12px solid ${color(ans)}"><h3>${esc(ans)}</h3></div>`:""}
+  <div class="ctrl">${!st.rev&&st.shown<4?`<button class="go" data-a="clue">Next clue</button>`:""}${!st.rev?`<button class="${st.shown<4?"alt":"go"}" data-a="reveal">Reveal answer</button>`:""}${st.i>0?`<button class="alt" data-a="prev">Previous card</button>`:""}${st.i<MYSTERY.length-1?`<button class="${st.rev?"go":"alt"}" data-a="next">Next card</button>`:""}</div>${bank()}`;
+ }
+ if(r==="odd"){
+  const [reg,op,k,why]=ODD[st.i];
+  h=`<div class="meta"><span>Card ${st.i+1} of ${ODD.length}</span><span class="worth">Worth 1 point</span></div>
+  <h2 style="border-left:12px solid ${color(reg)};padding-left:14px">${esc(reg)}</h2>
+  <div class="opts">${op.map((o,j)=>`<div class="${st.rev?(j===k?"right":"dim"):""}"><span>${j+1}</span>${esc(o)}</div>`).join("")}</div>
+  ${st.rev?`<div class="answer"><h3>Number ${k+1}: ${esc(op[k])}</h3><p>${esc(why)}</p></div>`:""}
+  <div class="ctrl">${!st.rev?`<button class="go" data-a="reveal">Reveal answer</button>`:""}${st.i>0?`<button class="alt" data-a="prev">Previous card</button>`:""}${st.i<ODD.length-1?`<button class="${st.rev?"go":"alt"}" data-a="next">Next card</button>`:""}</div>`;
+ }
+ if(r==="where"){
+  const [q,a,why]=WHERE[st.i];
+  h=`<div class="meta"><span>Card ${st.i+1} of ${WHERE.length}</span><span class="worth">Worth 2 points</span></div>
+  <h2>Where would you go?</h2><p class="scenario">${esc(q)}</p>
+  ${st.rev?`<div class="answer" style="border-left:12px solid ${color(a)}"><h3>${esc(a)}</h3><p>${esc(why)}</p></div>`:""}
+  <div class="ctrl">${!st.rev?`<button class="go" data-a="reveal">Reveal answer</button>`:""}${st.i>0?`<button class="alt" data-a="prev">Previous card</button>`:""}${st.i<WHERE.length-1?`<button class="${st.rev?"go":"alt"}" data-a="next">Next card</button>`:""}</div>${bank()}`;
+ }
+ if(r==="glacier"){
+  const [t,q,a,why]=GLACIER[st.i],[title,w]=GTITLE[t];
+  h=`<div class="meta"><span>Card ${st.i+1} of ${GLACIER.length}</span><span class="worth">Worth ${w} ${w>1?"points":"point"}</span></div>
+  <h2>${title}</h2><p class="scenario">${esc(q)}</p>
+  ${st.rev?`<div class="answer" style="border-left:12px solid var(--ice)"><h3>${esc(a)}</h3><p>${esc(why)}</p></div>`:""}
+  <div class="ctrl">${!st.rev?`<button class="go" data-a="reveal">Reveal answer</button>`:""}${st.i>0?`<button class="alt" data-a="prev">Previous card</button>`:""}${st.i<GLACIER.length-1?`<button class="${st.rev?"go":"alt"}" data-a="next">Next card</button>`:""}</div>`;
+ }
+ if(r==="final"){
+  h=`<div class="meta"><span>Place your wagers</span><span class="worth">Wager up to your score</span></div>
+  <h2>Final Wager</h2>
+  <div class="wager">${[0,1,2,3].map(p=>`<label>${nm(p)}<input type="number" min="0" max="${Math.max(0,st.scores[p])}" value="${st.wagers[p]||""}" placeholder="0" data-w="${p}" ${st.marked[p]?"disabled":""}>
+  ${st.rev?`<div class="rb ${st.marked[p]?"done":""}"><button class="y" data-m="${p}" data-r="1">Correct</button><button class="n" data-m="${p}" data-r="-1">Wrong</button></div>`:""}</label>`).join("")}</div>
+  ${st.shown>1||st.rev?`<p class="scenario">${esc(FINAL.q)}</p>`:""}
+  ${st.rev?`<div class="answer"><h3>Answer</h3><p>${esc(FINAL.a)}</p></div>`:""}
+  <div class="ctrl">${st.shown<2&&!st.rev?`<button class="go" data-a="clue">Show the question</button>`:""}${st.shown>1&&!st.rev?`<button class="go" data-a="reveal">Reveal answer</button>`:""}</div>`;
+ }
+ stage.innerHTML=h;
+}
+stage.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.m!==undefined){const p=+b.dataset.m,w=Math.min(Math.max(0,st.wagers[p]||0),Math.max(0,st.scores[p]));add(p,w*+b.dataset.r);st.marked[p]=1;draw();return}
+ const a=b.dataset.a,len={mystery:MYSTERY,odd:ODD,where:WHERE,glacier:GLACIER}[st.round]?.length||1;
+ if(a==="clue")st.shown++;if(a==="reveal")st.rev=true;
+ if(a==="next"&&st.i<len-1){st.i++;st.shown=1;st.rev=false}
+ if(a==="prev"&&st.i>0){st.i--;st.shown=1;st.rev=false}
+ draw()});
+stage.addEventListener("input",e=>{if(e.target.dataset.w!==undefined)st.wagers[+e.target.dataset.w]=Math.max(0,parseInt(e.target.value)||0)});
+document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;
+ const pick=a=>{const b=stage.querySelector(`[data-a="${a}"]`);if(b)b.click()};
+ if(e.key==="ArrowRight")pick("next");if(e.key==="ArrowLeft")pick("prev");if(e.key===" "){e.preventDefault();stage.querySelector(".ctrl .go")?.click()}});
+drawScores();drawTabs();draw();
+}
+</script>
+</body>
+</html>
